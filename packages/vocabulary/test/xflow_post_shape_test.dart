@@ -16,7 +16,7 @@ JsonObject? _draw(XflowPostShape s, String text) => drawFromShape(
   to: xflowPostEndpoint(_conversation),
   trajectory: _trajectory,
   text: PostText.parse(text)!,
-  streamPosition: s == XflowPostShape.answer ? null : _position,
+  streamPosition: s == XflowPostShape.posted ? null : _position,
 );
 
 void main() {
@@ -45,7 +45,7 @@ void main() {
     }
     final events = {
       for (final MapEntry(key: s, value: body) in drawn.entries)
-        s: AnswerEvent.fromJson(body!),
+        s: ConversationEvent.fromJson(body!),
     };
     final piece =
         events[XflowPostShape.piece]!
@@ -55,7 +55,7 @@ void main() {
     expect(events[XflowPostShape.retraction], isA<StreamRetracted>());
     expect(events[XflowPostShape.end], isA<StreamEnded>());
     expect(
-      (events[XflowPostShape.answer]! as AnswerPosted)
+      (events[XflowPostShape.posted]! as Posted)
           .text, // cast-ok: kind checked by the shape
       'It was cold <&> "x"',
     );

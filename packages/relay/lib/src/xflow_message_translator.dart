@@ -6,11 +6,11 @@ import 'package:is_node_vocabulary/is_node_vocabulary.dart' show ActorId;
 import 'package:is_relayed_event_vocabulary/is_relayed_event_vocabulary.dart';
 import 'package:is_xflow_vocabulary/is_xflow_vocabulary.dart';
 
-/// What the relay records of a question: the question, and the key the
+/// What the relay records of a margin message: the message, and the key the
 /// check verified it with. Versioned, so a later form is never read as this
 /// one.
 final class XflowProjection {
-  const XflowProjection({required this.device, required this.question});
+  const XflowProjection({required this.device, required this.message});
 
   static const _version = 1;
 
@@ -27,25 +27,25 @@ final class XflowProjection {
         DeviceKeyId.parse,
         const WantedPhrase('a device key id'),
       ),
-      question: r.decoded('question', XflowQuestion.fromJson),
+      message: r.decoded('message', MarginMessage.fromJson),
     );
   });
 
   final DeviceKeyId device;
-  final XflowQuestion question;
+  final MarginMessage message;
 
   JsonObject toJson() => .of({
     'projection': _version,
     'device': device.hex,
-    'question': question.toJson(),
+    'message': message.toJson(),
   });
 }
 
 /// Translates what xflow's relay recorded into something said to the agent:
-/// the question, with the section given whole on a conversation's first
-/// question, rendered as text the model reads.
-final class XflowQuestionTranslator implements TranslatesRelayedEvents {
-  const XflowQuestionTranslator();
+/// the message, with the section given whole on a conversation's first
+/// message, rendered as text the model reads.
+final class XflowMessageTranslator implements TranslatesRelayedEvents {
+  const XflowMessageTranslator();
 
   @override
   RelayedEventSource get source => RelayedEventSource.parse('xflow')!;
@@ -61,23 +61,23 @@ final class XflowQuestionTranslator implements TranslatesRelayedEvents {
       // JsonFieldException is a FormatException too.
       return Translations.of([const Unreadable()])!;
     }
-    final q = projection.question;
+    final m = projection.message;
     return Translations.of([
       Translated(
         MessageSaid(
           addressInExternalSystem: AddressInExternalSystem.parse(
-            'xflow:${q.conversation.value}',
+            'xflow:${m.conversation.value}',
           )!, // a UUID after a platform name is an address
           containingAddress: AddressInExternalSystem.parse(
-            'xflow:${q.book.document.value}',
+            'xflow:${m.book.document.value}',
           )!, // a document id after a platform name is an address
           addressedTo: null,
-          postEndpoint: xflowPostEndpoint(q.conversation),
-          key: EventKey.parse('question:${q.question.value}')!, // printable
+          postEndpoint: xflowPostEndpoint(m.conversation),
+          key: EventKey.parse('message:${m.id.value}')!, // printable
           node: UserSaid(
             author: ActorId.parse('xflow:${projection.device.hex}')!, // hex
-            source: SourceMessageId.parse(q.question.value)!, // a UUID
-            text: ReceivedText.withBadCharactersReplaced(renderQuestion(q)),
+            source: SourceMessageId.parse(m.id.value)!, // a UUID
+            text: ReceivedText.withBadCharactersReplaced(renderMessage(m)),
           ),
           conversationKind: ConversationKind.oneToOne,
           forTheAgent: WhetherForTheAgent.everyMessageHereIsForTheAgent,
@@ -88,27 +88,27 @@ final class XflowQuestionTranslator implements TranslatesRelayedEvents {
   }
 }
 
-/// [q] as the text the model reads: the book, the section when this
-/// question gives it, the passage with the words either side, and what was
-/// asked. A conversation's first question carries the section, so it sits
-/// early in the model's history, the same bytes on every later call.
-String renderQuestion(XflowQuestion q) {
-  final out = StringBuffer()..writeln('Book: ${q.book.title}');
-  if (q.section case SectionGiven(:final heading, :final text)) {
+/// [m] as the text the model reads: the book, the section when this
+/// message gives it, the passage with the words either side, and what the
+/// reader wrote. A conversation's first message carries the section, so it
+/// sits early in the model's history, the same bytes on every later call.
+String renderMessage(MarginMessage m) {
+  final out = StringBuffer()..writeln('Book: ${m.book.title}');
+  if (m.section case SectionGiven(:final heading, :final text)) {
     out
       ..writeln('Section: ${heading?.text ?? '(before any heading)'}')
       ..writeln('<section>')
       ..writeln(text)
       ..writeln('</section>');
   }
-  final p = q.passage;
+  final p = m.passage;
   out
     ..writeln('Passage: <passage>${p.exact}</passage>')
     ..writeln('In context: …${p.prefix}[${p.exact}]${p.suffix}…')
     ..write(
-      q.asked.isEmpty
-          ? 'Question: (none; tell me about this passage)'
-          : 'Question: ${q.asked}',
+      m.text.isEmpty
+          ? 'The reader wrote nothing; tell them about this passage.'
+          : 'The reader wrote: ${m.text}',
     );
   return out.toString();
 }

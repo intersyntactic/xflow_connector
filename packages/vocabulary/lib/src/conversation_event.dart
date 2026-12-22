@@ -21,45 +21,46 @@ StreamPosition _streamPositionFromJson(JsonObject json) => json.strictly(
       )),
 );
 
-enum _AnswerEventKind { piece, retraction, end, answer }
+enum _ConversationEventKind { piece, retraction, end, posted }
 
 /// What reaches xflow's server for a conversation, and what the server
 /// hands the iPad in the same JSON: the body of each request the flight
 /// director grants.
 ///
 /// Pieces, retractions and ends make up one model call's stream, a preview.
-/// An [AnswerPosted] is the agent's post, the authority: it replaces any
+/// An [Posted] is the agent's post, the authority: it replaces any
 /// preview, and may follow several calls.
-sealed class AnswerEvent {
-  const AnswerEvent();
+sealed class ConversationEvent {
+  const ConversationEvent();
 
-  factory AnswerEvent.fromJson(JsonObject json) => json.strictly(
-    (r) => switch (r.oneOf('kind', _AnswerEventKind.values, (k) => k.name)) {
-      _AnswerEventKind.piece => PieceStreamed(
-        r.decoded('position', _streamPositionFromJson),
-        r.string('text'),
-      ),
-      _AnswerEventKind.retraction => StreamRetracted(
-        r.decoded('position', _streamPositionFromJson),
-      ),
-      _AnswerEventKind.end => StreamEnded(
-        r.decoded('position', _streamPositionFromJson),
-      ),
-      _AnswerEventKind.answer => AnswerPosted(r.string('text')),
-    },
+  factory ConversationEvent.fromJson(JsonObject json) => json.strictly(
+    (r) =>
+        switch (r.oneOf('kind', _ConversationEventKind.values, (k) => k.name)) {
+          _ConversationEventKind.piece => PieceStreamed(
+            r.decoded('position', _streamPositionFromJson),
+            r.string('text'),
+          ),
+          _ConversationEventKind.retraction => StreamRetracted(
+            r.decoded('position', _streamPositionFromJson),
+          ),
+          _ConversationEventKind.end => StreamEnded(
+            r.decoded('position', _streamPositionFromJson),
+          ),
+          _ConversationEventKind.posted => Posted(r.string('text')),
+        },
   );
 
   JsonObject toJson();
 }
 
 /// An event of one call's stream.
-sealed class StreamEvent extends AnswerEvent {
+sealed class StreamEvent extends ConversationEvent {
   const StreamEvent(this.position);
 
   final StreamPosition position;
 }
 
-/// More text of the call's answer: append it to the call's preview.
+/// More text of the call's reply: append it to the call's preview.
 final class PieceStreamed extends StreamEvent {
   const PieceStreamed(super.position, this.text);
 
@@ -67,7 +68,7 @@ final class PieceStreamed extends StreamEvent {
 
   @override
   JsonObject toJson() => .of({
-    'kind': _AnswerEventKind.piece.name,
+    'kind': _ConversationEventKind.piece.name,
     'position': position.toJson(),
     'text': text,
   });
@@ -80,7 +81,7 @@ final class StreamRetracted extends StreamEvent {
 
   @override
   JsonObject toJson() => .of({
-    'kind': _AnswerEventKind.retraction.name,
+    'kind': _ConversationEventKind.retraction.name,
     'position': position.toJson(),
   });
 }
@@ -91,17 +92,19 @@ final class StreamEnded extends StreamEvent {
   const StreamEnded(super.position);
 
   @override
-  JsonObject toJson() =>
-      .of({'kind': _AnswerEventKind.end.name, 'position': position.toJson()});
+  JsonObject toJson() => .of({
+    'kind': _ConversationEventKind.end.name,
+    'position': position.toJson(),
+  });
 }
 
-/// The agent's answer, granted as a post: it replaces every preview.
-final class AnswerPosted extends AnswerEvent {
-  const AnswerPosted(this.text);
+/// The agent's post, granted: it replaces every preview.
+final class Posted extends ConversationEvent {
+  const Posted(this.text);
 
   final String text;
 
   @override
   JsonObject toJson() =>
-      .of({'kind': _AnswerEventKind.answer.name, 'text': text});
+      .of({'kind': _ConversationEventKind.posted.name, 'text': text});
 }

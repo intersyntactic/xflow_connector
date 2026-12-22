@@ -26,16 +26,16 @@ const xflowServerBase = 'https://xflow.intersyntactic.space/xflow/';
 /// a sentence, or a second of text.
 const xflowMaxPieceLength = 4000;
 
-/// The most UTF-16 code units a whole answer carries. An answer goes as one
+/// The most UTF-16 code units a whole post carries. A post goes as one
 /// request, never split, since each one the server takes replaces the
 /// margin's text.
-const xflowMaxAnswerLength = 100000;
+const xflowMaxPostLength = 100000;
 
-/// xflow's shapes, one for each kind of `AnswerEvent`. Each is one request
+/// xflow's shapes, one for each kind of `ConversationEvent`. Each is one request
 /// to the same address, its body naming its kind as a literal, so the
-/// server reads it as `AnswerEvent.fromJson` does.
+/// server reads it as `ConversationEvent.fromJson` does.
 enum XflowPostShape {
-  /// More text of a model call's answer, at its stream position.
+  /// More text of a model call's reply, at its stream position.
   piece,
 
   /// A model call's text so far withdrawn, at its stream position.
@@ -44,8 +44,8 @@ enum XflowPostShape {
   /// A model call's stream over, at its stream position.
   end,
 
-  /// The agent's answer, as one post.
-  answer;
+  /// The agent's post, as one request.
+  posted;
 
   /// This shape as JSON, the data Nick signs off.
   JsonObject get json => JsonObject.of({
@@ -68,14 +68,14 @@ enum XflowPostShape {
   Map<String, Object?> get _template => {
     'object': {
       'kind': {'literal': name},
-      if (this != answer) 'position': {'streamPosition': <String, Object?>{}},
-      if (this == piece || this == answer)
+      if (this != posted) 'position': {'streamPosition': <String, Object?>{}},
+      if (this == piece || this == posted)
         'text': {
           'text': {
             'escape': 'plain',
             'maxLength': this == piece
                 ? xflowMaxPieceLength
-                : xflowMaxAnswerLength,
+                : xflowMaxPostLength,
             'nonEmpty': true,
           },
         },
@@ -98,9 +98,9 @@ enum XflowPostShape {
   }
 }
 
-/// How the server's answer is read: a 429 took nothing; a 201 with `id`
+/// How the server's response is read: a 429 took nothing; a 201 with `id`
 /// took the event it names, its number in the conversation, which the iPad
-/// resumes from; any other answer may have taken it.
+/// resumes from; any other response may have taken it.
 final _readingRule = CreationReadingRule.of(
   refusingStatuses: [RefusingStatus.parse(429)!],
   createdAt: JsonPath([JsonKey(JsonFieldName.parse('id')!)]),

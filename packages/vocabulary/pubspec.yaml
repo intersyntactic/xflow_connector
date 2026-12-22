@@ -1,7 +1,8 @@
 name: is_xflow_vocabulary
 description: >
-  What xflow's iPad app, its relay and its server must agree on: a question
-  about a passage, the ids it names, and how a request is signed.
+  What xflow's iPad app, its relay and its server must agree on: a margin
+  message about a passage, the events that come back, xflow's ids, and how a
+  request is signed.
 version: 0.1.0
 repository: https://github.com/intersyntactic/xflow_connector
 resolution: workspace

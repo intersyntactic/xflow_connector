@@ -30,9 +30,19 @@ final class DocumentPoint {
   final int offset;
 
   JsonObject toJson() => .of({'block': block.value, 'offset': offset});
+
+  @override
+  bool operator ==(Object other) =>
+      other is DocumentPoint && other.block == block && other.offset == offset;
+
+  @override
+  int get hashCode => Object.hash(block, offset);
+
+  @override
+  String toString() => '$block@$offset';
 }
 
-/// The words a question is about, held the way xflow anchors a highlight
+/// A span of a book's text, held the way xflow anchors a highlight
 /// (a W3C Web Annotation text-quote selector with positions): where they
 /// start and end, the words themselves, and up to [contextLength] code units
 /// either side, so they can be found again after a re-import.
@@ -48,11 +58,8 @@ final class Passage {
   /// How many UTF-16 code units of context xflow keeps either side.
   static const contextLength = 32;
 
-  /// The longest [exact] taken, in UTF-16 code units.
-  static const maxExactLength = 20000;
-
-  /// A passage; null when [exact] is empty or longer than [maxExactLength],
-  /// or [prefix] or [suffix] is longer than [contextLength].
+  /// A passage; null when [exact] is empty, or [prefix] or [suffix] is
+  /// longer than [contextLength].
   static Passage? of({
     required DocumentPoint start,
     required DocumentPoint end,
@@ -61,7 +68,6 @@ final class Passage {
     required String suffix,
   }) =>
       exact.isEmpty ||
-          exact.length > maxExactLength ||
           prefix.length > contextLength ||
           suffix.length > contextLength
       ? null
@@ -85,7 +91,7 @@ final class Passage {
         (throw JsonFieldException.at(
           r.path.named('exact'),
           const WantedPhrase(
-            'a passage of 1 to 20000 code units, with up to 32 either side',
+            'a passage of 1 code unit or more, with up to 32 either side',
           ),
         )),
   );

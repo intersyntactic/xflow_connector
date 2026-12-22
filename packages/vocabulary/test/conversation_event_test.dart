@@ -7,8 +7,8 @@ import 'package:test/test.dart';
 
 final _call = 'ab' * 32;
 
-AnswerEvent _read(Map<String, Object?> json) =>
-    AnswerEvent.fromJson(JsonObject.parse(json)!);
+ConversationEvent _read(Map<String, Object?> json) =>
+    ConversationEvent.fromJson(JsonObject.parse(json)!);
 
 void main() {
   test('each kind round-trips', () {
@@ -17,7 +17,7 @@ void main() {
       {'kind': 'piece', 'position': position, 'text': 'It was '},
       {'kind': 'retraction', 'position': position},
       {'kind': 'end', 'position': position},
-      {'kind': 'answer', 'text': 'It was cold because…'},
+      {'kind': 'posted', 'text': 'It was cold because…'},
     ]) {
       expect(_read(json).toJson(), JsonObject.parse(json));
     }

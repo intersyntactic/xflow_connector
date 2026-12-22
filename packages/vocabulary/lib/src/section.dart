@@ -51,18 +51,19 @@ final class SectionHeading {
       .of({'block': block.value, 'level': level, 'text': text});
 }
 
-/// The section of a book a question's passage sits in: usually from a
+/// The section of a book a message's passage sits in: usually from a
 /// heading to the next heading of the same or a higher level. A
-/// conversation's first question gives its text, as [SectionGiven]; each later one names it, as
+/// conversation's first message gives its text, as [SectionGiven]; each
+/// later one names it, as
 /// [SectionNamed], so the text reaches the model once per conversation.
-sealed class SectionOfQuestion {
-  const SectionOfQuestion();
+sealed class MessageSection {
+  const MessageSection();
 
   SectionId get id;
 
   /// Either form, told apart by whether `text` is there. A given section
   /// whose `sha256` isn't its text's is refused.
-  factory SectionOfQuestion.fromJson(JsonObject json) => json.strictly((r) {
+  factory MessageSection.fromJson(JsonObject json) => json.strictly((r) {
     final id = r.parsed(
       'sha256',
       SectionId.parse,
@@ -88,7 +89,7 @@ sealed class SectionOfQuestion {
 /// A section given whole: its heading, when it has one, and its text. A
 /// passage before a book's first heading, or one across two top-level
 /// sections, sits in a stretch with no heading of its own.
-final class SectionGiven extends SectionOfQuestion {
+final class SectionGiven extends MessageSection {
   SectionGiven._(this.id, this.heading, this.text);
 
   /// The section under [heading] whose text is [text], named by that text.
@@ -106,7 +107,7 @@ final class SectionGiven extends SectionOfQuestion {
 }
 
 /// A section named by its id, given whole earlier in the conversation.
-final class SectionNamed extends SectionOfQuestion {
+final class SectionNamed extends MessageSection {
   const SectionNamed(this.id);
 
   @override

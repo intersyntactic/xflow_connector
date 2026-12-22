@@ -45,10 +45,10 @@ final _clock = DateTime.fromMillisecondsSinceEpoch(_now * 1000, isUtc: true);
 const _conversation = '0f8a4c2e-5b1d-4e7a-9c3f-2a6b8d0e1f43';
 const _sectionText = 'Chapter one.\n\nIt was a bright cold day.';
 
-Map<String, Object?> _question({required bool first}) => {
+Map<String, Object?> _message({required bool first}) => {
   'conversation': _conversation,
-  'question': '7c1e9b3a-2d4f-4a8e-b6c0-5f1d3e9a7b25',
-  'asked': first ? 'Why cold?' : '',
+  'id': '7c1e9b3a-2d4f-4a8e-b6c0-5f1d3e9a7b25',
+  'text': first ? 'Why cold?' : '',
   'passage': {
     'start': {'block': '0123456789abcdef', 'offset': 9},
     'end': {'block': '0123456789abcdef', 'offset': 20},
@@ -101,19 +101,19 @@ void main() {
         HeadersRefused(:final status) => Refuse(status, 'headers'),
       };
 
-  test("an enrolled device's question is recorded as a projection", () {
-    final body = _bytes(_question(first: true));
+  test("an enrolled device's message is recorded as a projection", () {
+    final body = _bytes(_message(first: true));
     final verdict = send(body, _headers(ipad, body));
     expect(verdict, isA<RecordProjection>());
     final projection = XflowProjection.fromJson(
       (verdict as RecordProjection).projection, // cast-ok: checked above
     );
     expect(projection.device, ipad.id);
-    expect(projection.question.asked, 'Why cold?');
+    expect(projection.message.text, 'Why cold?');
   });
 
   test('a device that is not enrolled is refused at the headers', () {
-    final body = _bytes(_question(first: true));
+    final body = _bytes(_message(first: true));
     expect(
       check.checkHeaders(_headers(stranger, body), _clock),
       isA<HeadersRefused<HeadersFromEnrolledKey>>(),
@@ -121,7 +121,7 @@ void main() {
   });
 
   test('a signature more than five minutes old is refused', () {
-    final body = _bytes(_question(first: true));
+    final body = _bytes(_message(first: true));
     expect(
       check.checkHeaders(_headers(ipad, body, at: _now - 301), _clock),
       isA<HeadersRefused<HeadersFromEnrolledKey>>(),
@@ -129,8 +129,8 @@ void main() {
   });
 
   test('a body other than the one signed is refused', () {
-    final body = _bytes(_question(first: true));
-    final other = _bytes(_question(first: false));
+    final body = _bytes(_message(first: true));
+    final other = _bytes(_message(first: false));
     final verdict = send(other, _headers(ipad, body));
     expect(
       verdict,
@@ -142,33 +142,40 @@ void main() {
     );
   });
 
-  test('a signed body that is not a question is refused, not recorded', () {
-    final body = _bytes({'hello': 'xflow'});
-    expect(
-      send(body, _headers(ipad, body)),
-      isA<Refuse>().having((r) => r.status, 'status', RefusalStatus.badRequest),
-    );
-  });
+  test(
+    'a signed body that is not a margin message is refused, not recorded',
+    () {
+      final body = _bytes({'hello': 'xflow'});
+      expect(
+        send(body, _headers(ipad, body)),
+        isA<Refuse>().having(
+          (r) => r.status,
+          'status',
+          RefusalStatus.badRequest,
+        ),
+      );
+    },
+  );
 
   group('the translator', () {
-    MessageSaid translate(Map<String, Object?> question) {
+    MessageSaid translate(Map<String, Object?> message) {
       final projection = XflowProjection(
         device: ipad.id,
-        question: XflowQuestion.fromJson(JsonObject.parse(question)!),
+        message: MarginMessage.fromJson(JsonObject.parse(message)!),
       );
       final event = RelayedEvent(
         source: xflowSource,
         receivedAt: _clock,
         bytes: _bytes(projection.toJson().toJson()),
       );
-      final items = const XflowQuestionTranslator().translate(event).items;
+      final items = const XflowMessageTranslator().translate(event).items;
       expect(items, hasLength(1));
       return (items.single as Translated).event
           as MessageSaid; // cast-ok: checked by the test
     }
 
-    test('makes a question something said to the agent in its thread', () {
-      final said = translate(_question(first: true));
+    test('makes a message something said to the agent in its thread', () {
+      final said = translate(_message(first: true));
       expect(said.addressInExternalSystem.toString(), 'xflow:$_conversation');
       expect(said.postEndpoint!.platform, xflowPlatform);
       expect(said.from.toString(), 'xflow:${ipad.id.hex}');
@@ -178,11 +185,11 @@ void main() {
       );
     });
 
-    test('gives the section on the first question and not after', () {
-      final first = translate(_question(first: true)).node.text.text;
-      final later = translate(_question(first: false)).node.text.text;
+    test('gives the section on the first message and not after', () {
+      final first = translate(_message(first: true)).node.text.text;
+      final later = translate(_message(first: false)).node.text.text;
       expect(first, contains('<section>\n$_sectionText\n</section>'));
-      expect(first, contains('Question: Why cold?'));
+      expect(first, contains('The reader wrote: Why cold?'));
       expect(later, isNot(contains('<section>')));
       expect(later, contains('<passage>bright cold</passage>'));
     });
@@ -194,7 +201,7 @@ void main() {
         bytes: _bytes({'projection': 2}),
       );
       expect(
-        const XflowQuestionTranslator().translate(event).items.single,
+        const XflowMessageTranslator().translate(event).items.single,
         isA<Unreadable>(),
       );
     });
