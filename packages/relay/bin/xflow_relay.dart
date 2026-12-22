@@ -21,6 +21,7 @@ import 'dart:io';
 import 'package:checked_json/checked_json.dart';
 import 'package:is_relay/is_relay.dart';
 import 'package:is_xflow_relay/is_xflow_relay.dart';
+import 'package:is_xflow_signed_request_check/is_xflow_signed_request_check.dart';
 
 Future<void> main() async {
   final env = Platform.environment;

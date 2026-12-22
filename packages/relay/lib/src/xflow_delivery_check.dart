@@ -5,9 +5,9 @@ import 'package:checked_json/checked_json.dart';
 import 'package:is_relay/is_relay.dart';
 import 'package:is_relayed_event_vocabulary/is_relayed_event_vocabulary.dart'
     show RelayedEventSource;
+import 'package:is_xflow_signed_request_check/is_xflow_signed_request_check.dart';
 import 'package:is_xflow_vocabulary/is_xflow_vocabulary.dart';
 
-import 'enrolled_devices.dart';
 import 'xflow_question_translator.dart';
 
 /// xflow, as its relay's deliveries are recorded: `xflow-event`.
@@ -15,16 +15,6 @@ final xflowSource = RelayedEventSource.parse('xflow')!;
 
 /// The one path the relay takes questions at.
 final xflowRelayPath = RelayPath.parse('/xflow/deliveries')!;
-
-/// What a question's headers vouched for: the enrolled key that signed it,
-/// when, and the signature still to check against the body.
-final class XflowSignedHeaders {
-  const XflowSignedHeaders._(this.key, this.timestampSeconds, this.signature);
-
-  final DevicePublicKey key;
-  final int timestampSeconds;
-  final Uint8List signature;
-}
 
 /// The check of a question from xflow's iPad: signed by an enrolled
 /// device's key, within [RequestSigning.maxClockSkew] of now, and a
@@ -34,7 +24,7 @@ final class XflowSignedHeaders {
 /// key the check verified, which the translator names the author by. The
 /// translator sees only what is recorded, so it can't read headers.
 final class XflowDeliveryCheck
-    implements ChecksAndProjectsDeliveries<XflowSignedHeaders> {
+    implements ChecksAndProjectsDeliveries<HeadersFromEnrolledKey> {
   const XflowDeliveryCheck(this.devices);
 
   final EnrolledDevices devices;
@@ -43,47 +33,31 @@ final class XflowDeliveryCheck
   RelayedEventSource get source => xflowSource;
 
   @override
-  HeaderCheck<XflowSignedHeaders> checkHeaders(
+  HeaderCheck<HeadersFromEnrolledKey> checkHeaders(
     DeliveryHeaders headers,
     DateTime now,
-  ) {
-    HeadersRefused<XflowSignedHeaders> refuse(String why) =>
-        HeadersRefused(RefusalStatus.unauthorized, why);
-
-    final id = DeviceKeyId.parse(headers[RequestSigning.deviceHeader] ?? '');
-    if (id == null) return refuse('no device key id');
-    final key = devices[id];
-    if (key == null) return refuse('a device that is not enrolled');
-    final timestamp = int.tryParse(
-      headers[RequestSigning.timestampHeader] ?? '',
-    );
-    if (timestamp == null) return refuse('no timestamp');
-    final skew = now.difference(
-      DateTime.fromMillisecondsSinceEpoch(timestamp * 1000, isUtc: true),
-    );
-    if (skew.abs() > RequestSigning.maxClockSkew) {
-      return refuse('a timestamp too far from now');
-    }
-    final Uint8List signature;
-    try {
-      signature = base64.decode(headers[RequestSigning.signatureHeader] ?? '');
-    } on FormatException catch (_) {
-      return refuse('a signature that is not base64');
-    }
-    if (signature.length != 64) return refuse('a signature not 64 bytes');
-    return HeadersVouch(XflowSignedHeaders._(key, timestamp, signature));
-  }
+  ) =>
+      switch (SignedRequestCheck(devices)
+          .checkHeaders((name) => headers[name], now)) {
+        final HeadersFromEnrolledKey vouched => HeadersVouch(vouched),
+        SignedRequestRefused(:final refusal) => HeadersRefused(
+          RefusalStatus.unauthorized,
+          refusal.why,
+        ),
+      };
 
   @override
-  ProjectedVerdict checkBody(XflowSignedHeaders vouched, Uint8List body) {
-    final signed = RequestSigning.textToSign(
+  ProjectedVerdict checkBody(HeadersFromEnrolledKey vouched, Uint8List body) {
+    final DeviceKeyId device;
+    switch (vouched.checkBody(
       method: SignedMethod.post,
-      path: SignedPath.parse(xflowRelayPath.value)!, // the same form, checked
-      timestampSeconds: vouched.timestampSeconds,
+      path: _signedPath,
       body: body,
-    );
-    if (!vouched.key.signed(signed, vouched.signature)) {
-      return const Refuse(RefusalStatus.unauthorized, 'a bad signature');
+    )) {
+      case SignedByDevice(device: final d):
+        device = d;
+      case SignedRequestRefused(:final refusal):
+        return Refuse(RefusalStatus.unauthorized, refusal.why);
     }
     final XflowQuestion question;
     try {
@@ -94,8 +68,12 @@ final class XflowDeliveryCheck
       return const Refuse(RefusalStatus.badRequest, 'not a JSON object');
     }
     return RecordProjection(
-      XflowProjection(device: vouched.key.id, question: question).toJson(),
+      XflowProjection(device: device, question: question).toJson(),
       response: JsonObject.of({'question': question.question.value}),
     );
   }
+
+  static final _signedPath = SignedPath.parse(
+    xflowRelayPath.value,
+  )!; // the same form, checked
 }

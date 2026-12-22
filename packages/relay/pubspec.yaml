@@ -20,9 +20,10 @@ dependencies:
   is_node_vocabulary: ^0.1.0
   is_relay: ^0.23.0
   is_relayed_event_vocabulary: ^0.13.0
+  is_xflow_signed_request_check: ^0.1.0
   is_xflow_vocabulary: ^0.1.0
-  pointycastle: ^4.0.0
 
 dev_dependencies:
   lints: ^6.1.0
+  pointycastle: ^4.0.0
   test: ^1.25.0

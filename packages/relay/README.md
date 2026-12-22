@@ -5,14 +5,12 @@ entry point for questions from xflow's iPad app.
 
 ## What a source must supply
 
-- **Its check**, `XflowDeliveryCheck`. The headers name an enrolled
-  device's key (`X-Xflow-Device`), a timestamp within five minutes of the
-  box's clock (`X-Xflow-Timestamp`), and an ECDSA P-256 signature
-  (`X-Xflow-Signature`), refused with 401 before the body is read when any
-  is missing or wrong. The body's check verifies the signature over
-  is_xflow_vocabulary's `RequestSigning.textToSign`, then reads the body as
-  an `XflowQuestion`, refusing one it can't read with 400. The box holds
-  only the devices' public keys, so nothing here can sign.
+- **Its check**, `XflowDeliveryCheck`, on is_xflow_signed_request_check's
+  `SignedRequestCheck`: an enrolled device's key, a timestamp within five
+  minutes of the box's clock, and an ECDSA P-256 signature over the
+  request, refused with 401 before the body is read when the headers are
+  missing or wrong. A signed body it can't read as an `XflowQuestion` is
+  refused with 400.
 - **A projection, not the body.** The translator sees only what is
   recorded, and must name the device that signed, so the check records
   `XflowProjection`: the question, and the id of the key it verified.

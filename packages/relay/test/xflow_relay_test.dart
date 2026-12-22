@@ -5,17 +5,10 @@ import 'package:checked_json/checked_json.dart';
 import 'package:is_relay/is_relay.dart';
 import 'package:is_relayed_event_vocabulary/is_relayed_event_vocabulary.dart';
 import 'package:is_xflow_relay/is_xflow_relay.dart';
+import 'package:is_xflow_signed_request_check/is_xflow_signed_request_check.dart';
 import 'package:is_xflow_vocabulary/is_xflow_vocabulary.dart';
 import 'package:pointycastle/export.dart';
 import 'package:test/test.dart';
-
-// Made by CryptoKit on macOS (P256.Signing), as the iPad signs: the public
-// key's x963Representation and the signature's rawRepresentation, over
-// textToSign(POST, /xflow/deliveries, 1766380000, '{"hello":"xflow"}').
-const _cryptoKitKey =
-    'BHn1ABjjOHUuMwO/D7tDZcQr+Wg/uAKWbJvecTBbBjTDfJRyEUzw4P/y6IKo3PUsAwbXfsaZF76MW3GnMK6Vtjw=';
-const _cryptoKitSignature =
-    '5FBqPUJo919zul3GW5uezqwfT5xbs3UlKCr8+EFQD3Hk9x1IGfQlamRqPNx1hb2ddVWsgowZ52L6lQ5dEXiqaw==';
 
 /// A device key the tests sign with, deterministically (RFC 6979).
 final class _TestDevice {
@@ -108,33 +101,6 @@ void main() {
         HeadersRefused(:final status) => Refuse(status, 'headers'),
       };
 
-  group('a CryptoKit signature', () {
-    final key = DevicePublicKey.fromX963(base64.decode(_cryptoKitKey))!;
-    final text = RequestSigning.textToSign(
-      method: SignedMethod.post,
-      path: SignedPath.parse('/xflow/deliveries')!,
-      timestampSeconds: _now,
-      body: Uint8List.fromList(utf8.encode('{"hello":"xflow"}')),
-    );
-
-    test('checks out', () {
-      expect(key.signed(text, base64.decode(_cryptoKitSignature)), isTrue);
-    });
-
-    test('fails once one byte of what it signed changes', () {
-      final changed = Uint8List.fromList(text)..[text.length - 1] ^= 1;
-      expect(key.signed(changed, base64.decode(_cryptoKitSignature)), isFalse);
-    });
-  });
-
-  test('a key that is not on P-256 is refused at enrolment', () {
-    final offCurve = Uint8List.fromList(ipad.x963)..[64] ^= 1;
-    expect(
-      () => _enrol([base64.encode(offCurve)]),
-      throwsA(isA<JsonFieldException>()),
-    );
-  });
-
   test("an enrolled device's question is recorded as a projection", () {
     final body = _bytes(_question(first: true));
     final verdict = send(body, _headers(ipad, body));
@@ -150,7 +116,7 @@ void main() {
     final body = _bytes(_question(first: true));
     expect(
       check.checkHeaders(_headers(stranger, body), _clock),
-      isA<HeadersRefused<XflowSignedHeaders>>(),
+      isA<HeadersRefused<HeadersFromEnrolledKey>>(),
     );
   });
 
@@ -158,7 +124,7 @@ void main() {
     final body = _bytes(_question(first: true));
     expect(
       check.checkHeaders(_headers(ipad, body, at: _now - 301), _clock),
-      isA<HeadersRefused<XflowSignedHeaders>>(),
+      isA<HeadersRefused<HeadersFromEnrolledKey>>(),
     );
   });
 

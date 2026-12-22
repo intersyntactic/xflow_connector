@@ -55,7 +55,7 @@ final class DevicePublicKey {
       bytes.fold(BigInt.zero, (n, b) => (n << 8) | BigInt.from(b));
 }
 
-/// The devices whose signatures the relay takes, by their key ids.
+/// The devices whose signatures the box takes, by their key ids.
 final class EnrolledDevices {
   EnrolledDevices._(this._byId);
 
