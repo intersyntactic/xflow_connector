@@ -9,3 +9,12 @@ environment:
 
 workspace:
   - packages/vocabulary
+  - packages/relay
+
+# is_relayed_event_vocabulary 0.13.0 from its open PR until r5 publishes
+# it; nothing is tagged while this block is here.
+dependency_overrides:
+  is_relayed_event_vocabulary:
+    git:
+      url: https://github.com/intersyntactic/relayed_event_vocabulary
+      ref: 2f82dfd1e107c0555c216daa6467345e5b3b4ca2

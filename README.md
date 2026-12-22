@@ -16,13 +16,15 @@ iPad ──▶ xflow-relay ──▶ logbook ──▶ docking station ──▶
 
 | Package | Folder | Holds |
 |---|---|---|
-| `is_xflow_vocabulary` | `packages/vocabulary` | What the iPad, the relay and the server agree on. [Its README](packages/vocabulary/README.md). |
+| `is_xflow_relay` | `packages/relay` | The `xflow-relay` program: each question's device signature checked, and the question made something said to the agent. [Its README](packages/relay/README.md). |
+| `is_xflow_vocabulary` | `packages/vocabulary` | What the iPad, the relay and the server agree on, and xflow's post shapes. [Its README](packages/vocabulary/README.md). |
 
 ## Checking it
 
 ```
 dart pub get
 dart analyze --fatal-infos
+(cd packages/relay && dart test)
 (cd packages/vocabulary && dart test)
 ```
 
