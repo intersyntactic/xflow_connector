@@ -14,8 +14,15 @@ iPad depends on it too, so all three read and write the same types.
 - `AnswerEvent`: what reaches xflow's server for a conversation, and what the
   server hands the iPad, in the same JSON. `PieceStreamed`,
   `StreamRetracted` and `StreamEnded` make up one model call's stream, each
-  at a `StreamPosition` (its call and its number from 0). They are a
-  preview. `AnswerPosted` is the agent's post, and replaces any preview.
+  at a `StreamPosition` (is_conversation_vocabulary's: its call and its
+  number from 0, filled in by the flight director). They are a preview.
+  `AnswerPosted` is the agent's post, and replaces any preview.
+- `XflowPostShape`: the four shapes, as data Nick signs off, one for each
+  kind of `AnswerEvent`. Each is one POST to xflow's server at
+  `conversations/<conversation>/events`, its body naming its kind as a
+  literal; the conversation is pinned from the relay's admission
+  (`xflowPostEndpoint`). An answer is never split: one request, up to
+  100,000 code units.
 - `RequestSigning`: how the iPad signs each request with its Secure Enclave
   key, and the headers that carry the signature.
 
