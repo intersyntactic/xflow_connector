@@ -4,33 +4,38 @@ import 'passage.dart';
 import 'section.dart';
 import 'xflow_ids.dart';
 
-/// The book a question is asked in: its source file, the import its block
-/// ids belong to, and its title when xflow knows one.
+/// The book a question is asked in: the import its block ids belong to, its
+/// title, and its source file when xflow kept it (an EPUB imported before
+/// books were recorded has none).
 final class BookOfQuestion {
   const BookOfQuestion({
-    required this.book,
+    this.book,
     required this.document,
-    this.title,
+    required this.title,
   });
 
   factory BookOfQuestion.fromJson(JsonObject json) => json.strictly(
     (r) => BookOfQuestion(
-      book: r.parsed('book', BookId.parse, const WantedPhrase('a book id')),
+      book: r.parsedOrNull(
+        'book',
+        BookId.parse,
+        const WantedPhrase('a book id'),
+      ),
       document: r.parsed(
         'document',
         DocumentId.parse,
         const WantedPhrase('a document id'),
       ),
-      title: r.stringOrNull('title'),
+      title: r.string('title'),
     ),
   );
 
-  final BookId book;
+  final BookId? book;
   final DocumentId document;
-  final String? title;
+  final String title;
 
   JsonObject toJson() =>
-      .of({'book': book.value, 'document': document.value, 'title': ?title});
+      .of({'book': ?book?.value, 'document': document.value, 'title': title});
 }
 
 /// A question about a passage, as the iPad sends it to xflow's relay: the

@@ -39,7 +39,7 @@ void main() {
   test('a first question round-trips with its section given whole', () {
     final q = _read(_questionJson());
     expect(q.section, isA<SectionGiven>());
-    expect((q.section as SectionGiven).heading.level, 1);
+    expect((q.section as SectionGiven).heading?.level, 1);
     expect(q.passage.end.block.value, '$_block.2');
     expect(XflowQuestion.fromJson(q.toJson()).toJson(), q.toJson());
   });
@@ -88,13 +88,15 @@ void main() {
 
   test('context longer than 32 code units either side is refused', () {
     final json = _questionJson();
-    (json['passage']! as Map<String, Object?>)['prefix'] = 'x' * 33; // cast-ok: built above as a map
+    (json['passage']! as Map<String, Object?>)['prefix'] =
+        'x' * 33; // cast-ok: built above as a map
     expect(() => _read(json), throwsA(isA<JsonFieldException>()));
   });
 
   test('an empty passage is refused', () {
     final json = _questionJson();
-    (json['passage']! as Map<String, Object?>)['exact'] = ''; // cast-ok: built above as a map
+    (json['passage']! as Map<String, Object?>)['exact'] =
+        ''; // cast-ok: built above as a map
     expect(() => _read(json), throwsA(isA<JsonFieldException>()));
   });
 
@@ -106,5 +108,25 @@ void main() {
   test('an empty question is taken: it asks about the passage alone', () {
     final json = _questionJson()..['asked'] = '';
     expect(_read(json).asked, isEmpty);
+  });
+
+  test('a section with no heading of its own is taken', () {
+    final noHeading = {
+      'sha256': SectionId.of(_sectionText).hex,
+      'text': _sectionText,
+    };
+    final q = _read(_questionJson(section: noHeading));
+    expect((q.section as SectionGiven).heading, isNull);
+    expect(q.section.toJson().has('heading'), isFalse);
+  });
+
+  test('a book with no source file is taken; one with no title is not', () {
+    final json = _questionJson();
+    final book =
+        json['book']! as Map<String, Object?>; // cast-ok: built above as a map
+    book.remove('book');
+    expect(_read(json).book.book, isNull);
+    book.remove('title');
+    expect(() => _read(json), throwsA(isA<JsonFieldException>()));
   });
 }

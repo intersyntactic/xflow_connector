@@ -51,9 +51,9 @@ final class SectionHeading {
       .of({'block': block.value, 'level': level, 'text': text});
 }
 
-/// The section of a book a question's passage sits in: from a heading to
-/// the next heading of the same or a higher level. A conversation's first
-/// question gives its text, as [SectionGiven]; each later one names it, as
+/// The section of a book a question's passage sits in: usually from a
+/// heading to the next heading of the same or a higher level. A
+/// conversation's first question gives its text, as [SectionGiven]; each later one names it, as
 /// [SectionNamed], so the text reaches the model once per conversation.
 sealed class SectionOfQuestion {
   const SectionOfQuestion();
@@ -70,7 +70,7 @@ sealed class SectionOfQuestion {
     );
     if (!r.has('text')) return SectionNamed(id);
     final given = SectionGiven.of(
-      r.decoded('heading', SectionHeading.fromJson),
+      r.decodedOrNull('heading', SectionHeading.fromJson),
       r.string('text'),
     );
     if (given.id != id) {
@@ -85,22 +85,24 @@ sealed class SectionOfQuestion {
   JsonObject toJson();
 }
 
-/// A section given whole: its heading and its text.
+/// A section given whole: its heading, when it has one, and its text. A
+/// passage before a book's first heading, or one across two top-level
+/// sections, sits in a stretch with no heading of its own.
 final class SectionGiven extends SectionOfQuestion {
   SectionGiven._(this.id, this.heading, this.text);
 
   /// The section under [heading] whose text is [text], named by that text.
-  factory SectionGiven.of(SectionHeading heading, String text) =>
+  factory SectionGiven.of(SectionHeading? heading, String text) =>
       SectionGiven._(SectionId.of(text), heading, text);
 
   @override
   final SectionId id;
-  final SectionHeading heading;
+  final SectionHeading? heading;
   final String text;
 
   @override
   JsonObject toJson() =>
-      .of({'sha256': id.hex, 'heading': heading.toJson(), 'text': text});
+      .of({'sha256': id.hex, 'heading': ?heading?.toJson(), 'text': text});
 }
 
 /// A section named by its id, given whole earlier in the conversation.
