@@ -1,0 +1,110 @@
+import 'package:checked_json/checked_json.dart';
+import 'package:is_xflow_vocabulary/is_xflow_vocabulary.dart';
+import 'package:test/test.dart';
+
+const _conversation = '0f8a4c2e-5b1d-4e7a-9c3f-2a6b8d0e1f43';
+const _question = '7c1e9b3a-2d4f-4a8e-b6c0-5f1d3e9a7b25';
+const _block = '0123456789abcdef';
+const _sectionText = 'Chapter one.\n\nIt was a bright cold day.';
+
+Map<String, Object?> _questionJson({Map<String, Object?>? section}) => {
+  'conversation': _conversation,
+  'question': _question,
+  'asked': 'Why cold?',
+  'passage': {
+    'start': {'block': _block, 'offset': 9},
+    'end': {'block': '$_block.2', 'offset': 3},
+    'exact': 'bright cold',
+    'prefix': 'It was a ',
+    'suffix': ' day.',
+  },
+  'book': {
+    'book': 'book-0123456789abcdef0123',
+    'document': 'doc-0123456789abcdef0123',
+    'title': 'Nineteen',
+  },
+  'section':
+      section ??
+      {
+        'sha256': SectionId.of(_sectionText).hex,
+        'heading': {'block': _block, 'level': 1, 'text': 'Chapter one.'},
+        'text': _sectionText,
+      },
+};
+
+XflowQuestion _read(Map<String, Object?> json) =>
+    XflowQuestion.fromJson(JsonObject.parse(json)!);
+
+void main() {
+  test('a first question round-trips with its section given whole', () {
+    final q = _read(_questionJson());
+    expect(q.section, isA<SectionGiven>());
+    expect((q.section as SectionGiven).heading.level, 1);
+    expect(q.passage.end.block.value, '$_block.2');
+    expect(XflowQuestion.fromJson(q.toJson()).toJson(), q.toJson());
+  });
+
+  test('a follow-up names its section by sha256 alone', () {
+    final named = {'sha256': SectionId.of(_sectionText).hex};
+    final q = _read(_questionJson(section: named));
+    expect(q.section, isA<SectionNamed>());
+    expect(q.section.id, SectionId.of(_sectionText));
+  });
+
+  test("a section whose sha256 isn't its text's is refused", () {
+    final wrong = {
+      'sha256': SectionId.of('other text').hex,
+      'heading': {'block': _block, 'level': 1, 'text': 'Chapter one.'},
+      'text': _sectionText,
+    };
+    expect(
+      () => _read(_questionJson(section: wrong)),
+      throwsA(
+        isA<JsonFieldException>().having(
+          (e) => e.path.toString(),
+          'path',
+          'section.sha256',
+        ),
+      ),
+    );
+  });
+
+  test('a heading outside levels 1 to 6 is refused', () {
+    final bad = {
+      'sha256': SectionId.of(_sectionText).hex,
+      'heading': {'block': _block, 'level': 7, 'text': 'x'},
+      'text': _sectionText,
+    };
+    expect(
+      () => _read(_questionJson(section: bad)),
+      throwsA(isA<JsonFieldException>()),
+    );
+  });
+
+  test('a field nothing reads is refused', () {
+    final json = _questionJson()..['extra'] = true;
+    expect(() => _read(json), throwsA(isA<JsonFieldException>()));
+  });
+
+  test('context longer than 32 code units either side is refused', () {
+    final json = _questionJson();
+    (json['passage']! as Map<String, Object?>)['prefix'] = 'x' * 33; // cast-ok: built above as a map
+    expect(() => _read(json), throwsA(isA<JsonFieldException>()));
+  });
+
+  test('an empty passage is refused', () {
+    final json = _questionJson();
+    (json['passage']! as Map<String, Object?>)['exact'] = ''; // cast-ok: built above as a map
+    expect(() => _read(json), throwsA(isA<JsonFieldException>()));
+  });
+
+  test('an id in the wrong form is refused', () {
+    final json = _questionJson()..['conversation'] = 'not-a-uuid';
+    expect(() => _read(json), throwsA(isA<JsonFieldException>()));
+  });
+
+  test('an empty question is taken: it asks about the passage alone', () {
+    final json = _questionJson()..['asked'] = '';
+    expect(_read(json).asked, isEmpty);
+  });
+}

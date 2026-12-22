@@ -1,0 +1,11 @@
+name: xflow_connector
+description: >
+  The workspace of xflow's connector: is_xflow_vocabulary and is_xflow_relay,
+  resolved together into one lock.
+publish_to: none
+
+environment:
+  sdk: ^3.13.0
+
+workspace:
+  - packages/vocabulary
