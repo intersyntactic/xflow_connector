@@ -17,7 +17,11 @@ void main() {
       {'kind': 'piece', 'position': position, 'text': 'It was '},
       {'kind': 'retraction', 'position': position},
       {'kind': 'end', 'position': position},
-      {'kind': 'posted', 'text': 'It was cold because…'},
+      {
+        'kind': 'posted',
+        'trajectory': 'cd' * 32,
+        'text': 'It was cold because…',
+      },
     ]) {
       expect(_read(json).toJson(), JsonObject.parse(json));
     }

@@ -8,19 +8,19 @@ import 'package:is_relayed_event_vocabulary/is_relayed_event_vocabulary.dart'
 import 'package:is_xflow_signed_request_check/is_xflow_signed_request_check.dart';
 import 'package:is_xflow_vocabulary/is_xflow_vocabulary.dart';
 
-import 'xflow_message_translator.dart';
+import 'xflow_delivery_translator.dart';
 
 /// xflow, as its relay's deliveries are recorded: `xflow-event`.
 final xflowSource = RelayedEventSource.parse('xflow')!;
 
-/// The one path the relay takes margin messages at.
+/// The one path the relay takes the iPad's deliveries at.
 final xflowRelayPath = RelayPath.parse('/xflow/deliveries')!;
 
-/// The check of a margin message from xflow's iPad: signed by an enrolled
-/// device's key, within [RequestSigning.maxClockSkew] of now, and a
-/// message this vocabulary reads.
+/// The check of a delivery from xflow's iPad: signed by an enrolled device's
+/// key, within [RequestSigning.maxClockSkew] of now, and a delivery this
+/// vocabulary reads.
 ///
-/// It records a projection, never the body: the message, and the id of the
+/// It records a projection, never the body: the delivery, and the id of the
 /// key the check verified, which the translator names the author by. The
 /// translator sees only what is recorded, so it can't read headers.
 final class XflowDeliveryCheck
@@ -59,17 +59,20 @@ final class XflowDeliveryCheck
       case SignedRequestRefused(:final refusal):
         return Refuse(RefusalStatus.unauthorized, refusal.why);
     }
-    final MarginMessage message;
+    final ReaderDelivery delivery;
     try {
-      message = MarginMessage.fromJson(JsonObject.decode(utf8.decode(body)));
+      delivery = ReaderDelivery.fromJson(JsonObject.decode(utf8.decode(body)));
     } on JsonFieldException catch (_) {
-      return const Refuse(RefusalStatus.badRequest, 'not a margin message');
+      return const Refuse(RefusalStatus.badRequest, 'not a reader delivery');
     } on FormatException catch (_) {
       return const Refuse(RefusalStatus.badRequest, 'not a JSON object');
     }
     return RecordProjection(
-      XflowProjection(device: device, message: message).toJson(),
-      response: JsonObject.of({'message': message.id.value}),
+      XflowProjection(device: device, delivery: delivery).toJson(),
+      response: JsonObject.of(switch (delivery) {
+        MarginMessage(:final id) => {'message': id.value},
+        CloseRequest(:final trajectory) => {'close': trajectory.hex},
+      }),
     );
   }
 

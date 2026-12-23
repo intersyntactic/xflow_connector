@@ -1,7 +1,7 @@
 name: is_xflow_relay
 description: >
-  xflow's relay: the check of each margin message's device signature, the
-  translator that makes it something said to the agent, and the xflow-relay
+  xflow's relay: the check of each delivery's device signature, the
+  translator that makes it a message to the agent or a close, and the xflow-relay
   program that runs them.
 version: 0.1.0
 repository: https://github.com/intersyntactic/xflow_connector

@@ -46,6 +46,7 @@ const _conversation = '0f8a4c2e-5b1d-4e7a-9c3f-2a6b8d0e1f43';
 const _sectionText = 'Chapter one.\n\nIt was a bright cold day.';
 
 Map<String, Object?> _message({required bool first}) => {
+  'kind': 'message',
   'conversation': _conversation,
   'id': '7c1e9b3a-2d4f-4a8e-b6c0-5f1d3e9a7b25',
   'text': first ? 'Why cold?' : '',
@@ -68,6 +69,16 @@ Map<String, Object?> _message({required bool first}) => {
           'text': _sectionText,
         }
       : {'sha256': SectionId.of(_sectionText).hex},
+};
+
+final _trajectory = 'cd' * 32;
+
+Map<String, Object?> _close() => {
+  'kind': 'close',
+  'conversation': _conversation,
+  'document': 'doc-0123456789abcdef0123',
+  'trajectory': _trajectory,
+  'post': '3',
 };
 
 Uint8List _bytes(Object json) =>
@@ -109,8 +120,29 @@ void main() {
       (verdict as RecordProjection).projection, // cast-ok: checked above
     );
     expect(projection.device, ipad.id);
-    expect(projection.message.text, 'Why cold?');
+    expect(
+      (projection.delivery as MarginMessage).text,
+      'Why cold?',
+    ); // cast-ok: a message was sent
+    expect(verdict.response?.toJson(), {
+      'message': '7c1e9b3a-2d4f-4a8e-b6c0-5f1d3e9a7b25',
+    });
   });
+
+  test(
+    "an enrolled device's close is recorded, answered with its trajectory",
+    () {
+      final body = _bytes(_close());
+      final verdict = send(body, _headers(ipad, body));
+      expect(verdict, isA<RecordProjection>());
+      final recorded = verdict as RecordProjection; // cast-ok: checked above
+      expect(
+        XflowProjection.fromJson(recorded.projection).delivery,
+        isA<CloseRequest>(),
+      );
+      expect(recorded.response?.toJson(), {'close': _trajectory});
+    },
+  );
 
   test('a device that is not enrolled is refused at the headers', () {
     final body = _bytes(_message(first: true));
@@ -142,37 +174,47 @@ void main() {
     );
   });
 
-  test(
-    'a signed body that is not a margin message is refused, not recorded',
-    () {
-      final body = _bytes({'hello': 'xflow'});
-      expect(
-        send(body, _headers(ipad, body)),
-        isA<Refuse>().having(
-          (r) => r.status,
-          'status',
-          RefusalStatus.badRequest,
-        ),
-      );
-    },
-  );
+  test('a signed body that is not a delivery is refused, not recorded', () {
+    final body = _bytes({'hello': 'xflow'});
+    expect(
+      send(body, _headers(ipad, body)),
+      isA<Refuse>().having((r) => r.status, 'status', RefusalStatus.badRequest),
+    );
+  });
 
   group('the translator', () {
-    MessageSaid translate(Map<String, Object?> message) {
+    AddressedEvent translateAny(Map<String, Object?> delivery) {
       final projection = XflowProjection(
         device: ipad.id,
-        message: MarginMessage.fromJson(JsonObject.parse(message)!),
+        delivery: ReaderDelivery.fromJson(JsonObject.parse(delivery)!),
       );
       final event = RelayedEvent(
         source: xflowSource,
         receivedAt: _clock,
         bytes: _bytes(projection.toJson().toJson()),
       );
-      final items = const XflowMessageTranslator().translate(event).items;
+      final items = const XflowDeliveryTranslator().translate(event).items;
       expect(items, hasLength(1));
-      return (items.single as Translated).event
-          as MessageSaid; // cast-ok: checked by the test
+      return (items.single as Translated) // cast-ok: checked by the test
+          .event;
     }
+
+    MessageSaid translate(Map<String, Object?> message) =>
+        translateAny(message) as MessageSaid; // cast-ok: checked by the test
+
+    test('makes a close the reader asking to close that trajectory', () {
+      final said = translate(_message(first: true));
+      final close = translateAny(
+        _close(),
+      ) as PersonAskedToCloseTrajectory; // cast-ok: checked by the test
+      expect(close.trajectory.hex, _trajectory);
+      expect(close.message.toString(), '3');
+      expect(close.from.toString(), 'xflow:${ipad.id.hex}');
+      expect(close.key.toString(), 'close:$_trajectory');
+      expect(close.addressInExternalSystem, said.addressInExternalSystem);
+      expect(close.containingAddress, said.containingAddress);
+      expect(close.postEndpoint, said.postEndpoint);
+    });
 
     test('makes a message something said to the agent in its thread', () {
       final said = translate(_message(first: true));
@@ -201,7 +243,7 @@ void main() {
         bytes: _bytes({'projection': 2}),
       );
       expect(
-        const XflowMessageTranslator().translate(event).items.single,
+        const XflowDeliveryTranslator().translate(event).items.single,
         isA<Unreadable>(),
       );
     });

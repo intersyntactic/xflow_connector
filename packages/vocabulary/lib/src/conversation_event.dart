@@ -1,7 +1,8 @@
 import 'package:checked_json/checked_json.dart';
 import 'package:is_conversation_vocabulary/is_conversation_vocabulary.dart'
     show StreamPosition;
-import 'package:is_node_vocabulary/is_node_vocabulary.dart' show EntryId;
+import 'package:is_node_vocabulary/is_node_vocabulary.dart'
+    show EntryId, TrajectoryId;
 
 /// [json] as a stream position, `{"call": <hex>, "seq": <int>}`, as the
 /// flight director fills a `StreamPositionNode`.
@@ -28,7 +29,7 @@ enum _ConversationEventKind { piece, retraction, end, posted }
 /// director grants.
 ///
 /// Pieces, retractions and ends make up one model call's stream, a preview.
-/// An [Posted] is the agent's post, the authority: it replaces any
+/// A [Posted] is the agent's post, the authority: it replaces any
 /// preview, and may follow several calls.
 sealed class ConversationEvent {
   const ConversationEvent();
@@ -46,7 +47,14 @@ sealed class ConversationEvent {
           _ConversationEventKind.end => StreamEnded(
             r.decoded('position', _streamPositionFromJson),
           ),
-          _ConversationEventKind.posted => Posted(r.string('text')),
+          _ConversationEventKind.posted => Posted(
+            trajectory: r.parsed(
+              'trajectory',
+              TrajectoryId.parse,
+              const WantedPhrase('a sha256 in lower-case hex'),
+            ),
+            text: r.string('text'),
+          ),
         },
   );
 
@@ -100,11 +108,17 @@ final class StreamEnded extends StreamEvent {
 
 /// The agent's post, granted: it replaces every preview.
 final class Posted extends ConversationEvent {
-  const Posted(this.text);
+  const Posted({required this.trajectory, required this.text});
+
+  /// The trajectory that posted it, which a `CloseRequest` names to close.
+  final TrajectoryId trajectory;
 
   final String text;
 
   @override
-  JsonObject toJson() =>
-      .of({'kind': _ConversationEventKind.posted.name, 'text': text});
+  JsonObject toJson() => .of({
+    'kind': _ConversationEventKind.posted.name,
+    'trajectory': trajectory.hex,
+    'text': text,
+  });
 }

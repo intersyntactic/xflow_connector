@@ -54,10 +54,10 @@ void main() {
     expect(piece.position, _position);
     expect(events[XflowPostShape.retraction], isA<StreamRetracted>());
     expect(events[XflowPostShape.end], isA<StreamEnded>());
-    expect(
-      (events[XflowPostShape.posted]! as Posted)
-          .text, // cast-ok: kind checked by the shape
-      'It was cold <&> "x"',
-    );
+    final posted =
+        events[XflowPostShape.posted]!
+            as Posted; // cast-ok: kind checked by the shape
+    expect(posted.text, 'It was cold <&> "x"');
+    expect(posted.trajectory, _trajectory);
   });
 }

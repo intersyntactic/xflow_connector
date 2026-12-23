@@ -1,7 +1,7 @@
 # is_xflow_signed_request_check
 
 The check that a request to the box came from one of xflow's enrolled
-iPads. xflow's relay runs it on each margin message the iPad posts, and xflow's
+iPads. xflow's relay runs it on each message or close the iPad posts, and xflow's
 server on each conversation stream the iPad opens. is_xflow_vocabulary's
 `RequestSigning` describes the wire; this package judges a request by it.
 

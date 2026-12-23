@@ -8,6 +8,7 @@ const _block = '0123456789abcdef';
 const _sectionText = 'Chapter one.\n\nIt was a bright cold day.';
 
 Map<String, Object?> _messageJson({Map<String, Object?>? section}) => {
+  'kind': 'message',
   'conversation': _conversation,
   'id': _message,
   'text': 'Why cold?',
@@ -36,6 +37,8 @@ MarginMessage _read(Map<String, Object?> json) =>
     MarginMessage.fromJson(JsonObject.parse(json)!);
 
 void main() {
+  closeRequests();
+
   test('a first message round-trips with its section given whole', () {
     final q = _read(_messageJson());
     expect(q.section, isA<SectionGiven>());
@@ -143,5 +146,54 @@ void main() {
   test('text longer than 8000 code units is refused', () {
     final json = _messageJson()..['text'] = 'x' * 8001;
     expect(() => _read(json), throwsA(isA<JsonFieldException>()));
+  });
+}
+
+Map<String, Object?> _closeJson({String post = '7'}) => {
+  'kind': 'close',
+  'conversation': _conversation,
+  'document': 'doc-0123456789abcdef0123',
+  'trajectory': 'cd' * 32,
+  'post': post,
+};
+
+void closeRequests() {
+  test('a close request round-trips', () {
+    final c = CloseRequest.fromJson(JsonObject.parse(_closeJson())!);
+    expect(c.post.value, '7');
+    expect(c.trajectory.hex, 'cd' * 32);
+    expect(CloseRequest.fromJson(c.toJson()).toJson(), c.toJson());
+  });
+
+  test('a delivery is read as the kind it names', () {
+    ReaderDelivery read(Map<String, Object?> json) =>
+        ReaderDelivery.fromJson(JsonObject.parse(json)!);
+    expect(read(_messageJson()), isA<MarginMessage>());
+    expect(read(_closeJson()), isA<CloseRequest>());
+    expect(
+      () => read({..._closeJson(), 'kind': 'shout'}),
+      throwsA(isA<JsonFieldException>()),
+    );
+  });
+
+  test('each kind refuses the other', () {
+    expect(
+      () => MarginMessage.fromJson(JsonObject.parse(_closeJson())!),
+      throwsA(isA<JsonFieldException>()),
+    );
+    expect(
+      () => CloseRequest.fromJson(JsonObject.parse(_messageJson())!),
+      throwsA(isA<JsonFieldException>()),
+    );
+  });
+
+  test('a post that is not a number from 1 is refused', () {
+    for (final post in ['0', '07', '-1', '1.5', '', 'x']) {
+      expect(
+        () => CloseRequest.fromJson(JsonObject.parse(_closeJson(post: post))!),
+        throwsA(isA<JsonFieldException>()),
+        reason: post,
+      );
+    }
   });
 }

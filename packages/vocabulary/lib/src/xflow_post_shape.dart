@@ -69,6 +69,7 @@ enum XflowPostShape {
     'object': {
       'kind': {'literal': name},
       if (this != posted) 'position': {'streamPosition': <String, Object?>{}},
+      if (this == posted) 'trajectory': {'trajectory': <String, Object?>{}},
       if (this == piece || this == posted)
         'text': {
           'text': {

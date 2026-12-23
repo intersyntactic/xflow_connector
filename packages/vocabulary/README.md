@@ -3,8 +3,14 @@
 What xflow's iPad app, xflow's relay and xflow's server must agree on. The
 iPad depends on it too, so all three read and write the same types.
 
-- `MarginMessage`: what the reader writes about a passage (a question, a
-  request or a remark), the one kind of delivery the relay takes. It holds the margin thread's `ConversationId`, the
+- `ReaderDelivery`: what the iPad sends the relay, its `kind` saying which
+  of two it is. A `MarginMessage` (`message`) is what the reader writes
+  about a passage (a question, a request or a remark). A `CloseRequest`
+  (`close`) closes the conversation's trajectory, pressed on a post: it
+  names the trajectory the `Posted` event carried and the post's
+  `EventNumber`, the number xflow's server gave it. The next message there
+  starts a new trajectory, which sees nothing of the closed one.
+- A `MarginMessage` holds the margin thread's `ConversationId`, the
   `MessageId` (the same on every retry), its `text`, the `Passage`
   (xflow's text anchor: start and end `DocumentPoint`s, the words, and up to
   32 code units either side), the `MessageBook`, and the section the
@@ -16,7 +22,8 @@ iPad depends on it too, so all three read and write the same types.
   `StreamRetracted` and `StreamEnded` make up one model call's stream, each
   at a `StreamPosition` (is_conversation_vocabulary's: its call and its
   number from 0, filled in by the flight director). They are a preview.
-  `Posted` is the agent's post, and replaces any preview.
+  `Posted` is the agent's post, and replaces any preview. It names the
+  trajectory that posted it, which a `CloseRequest` sends back.
 - `XflowPostShape`: the four shapes, as data Nick signs off, one for each
   kind of `ConversationEvent`. Each is one POST to xflow's server at
   `conversations/<conversation>/events`, its body naming its kind as a

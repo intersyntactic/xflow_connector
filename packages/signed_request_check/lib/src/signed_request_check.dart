@@ -72,7 +72,7 @@ final class SignedRequestRefused
 }
 
 /// The check that a request came from an enrolled device, as
-/// [RequestSigning] describes: the relay's on each margin message, and xflow's
+/// [RequestSigning] describes: the relay's on each delivery, and xflow's
 /// server's on each stream the iPad opens.
 ///
 /// It runs in two steps so that a receiver can refuse at the headers before

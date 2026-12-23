@@ -1,4 +1,4 @@
-/// Runs xflow's relay: checks each margin message's device signature, records it
+/// Runs xflow's relay: checks the device signature on each delivery, records it
 /// in the logbook, and only then responds to the iPad.
 ///
 /// Run behind a TLS proxy, which must time out header reads (dart:io doesn't)
@@ -57,7 +57,7 @@ Future<void> main() async {
 
   final relay = RelayServer.projecting(
     check: XflowDeliveryCheck(devices),
-    translator: const XflowMessageTranslator(),
+    translator: const XflowDeliveryTranslator(),
     logbook: logbook,
     path: xflowRelayPath,
     budget: const Duration(seconds: 20),

@@ -7,4 +7,4 @@ export 'src/request_signing.dart';
 export 'src/section.dart';
 export 'src/xflow_ids.dart';
 export 'src/xflow_post_shape.dart';
-export 'src/margin_message.dart';
+export 'src/reader_delivery.dart';
