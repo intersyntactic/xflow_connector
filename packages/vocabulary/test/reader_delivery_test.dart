@@ -19,9 +19,9 @@ Map<String, Object?> _messageJson({Map<String, Object?>? section}) => {
     'prefix': 'It was a ',
     'suffix': ' day.',
   },
-  'book': {
-    'book': 'book-0123456789abcdef0123',
-    'document': 'doc-0123456789abcdef0123',
+  'document': {
+    'source': 'source-0123456789abcdef0123',
+    'id': 'doc-0123456789abcdef0123',
     'title': 'Nineteen',
   },
   'section':
@@ -123,13 +123,14 @@ void main() {
     expect(q.section.toJson().has('heading'), isFalse);
   });
 
-  test('a book with no source file is taken; one with no title is not', () {
+  test('a document with no source file is taken; one with no title is not', () {
     final json = _messageJson();
-    final book =
-        json['book']! as Map<String, Object?>; // cast-ok: built above as a map
-    book.remove('book');
-    expect(_read(json).book.book, isNull);
-    book.remove('title');
+    final document =
+        json['document']!
+            as Map<String, Object?>; // cast-ok: built above as a map
+    document.remove('source');
+    expect(_read(json).document.source, isNull);
+    document.remove('title');
     expect(() => _read(json), throwsA(isA<JsonFieldException>()));
   });
 

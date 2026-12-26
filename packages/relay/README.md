@@ -18,7 +18,7 @@ entry point for what xflow's iPad app sends, a margin message or a close.
   `MessageSaid` in the conversation `xflow:<conversation>`, inside
   `xflow:<document>`, said by `xflow:<device key id>`, its key
   `message:<id>` so a retry is decided once, and its posts going to
-  `xflowPostEndpoint(conversation)`. Its text is the book's title, the
+  `xflowPostEndpoint(conversation)`. Its text is the document's title, the
   section whole when the message gives it (a conversation's first), the
   passage with the words either side, and what the reader wrote.
 

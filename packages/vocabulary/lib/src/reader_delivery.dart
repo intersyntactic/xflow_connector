@@ -5,34 +5,32 @@ import 'passage.dart';
 import 'section.dart';
 import 'xflow_ids.dart';
 
-/// The book a margin message is written in: the import its block ids belong to, its
-/// title, and its source file when xflow kept it (an EPUB imported before
-/// books were recorded has none).
-final class MessageBook {
-  const MessageBook({this.book, required this.document, required this.title});
+/// The document a margin message is written in: the import its block ids
+/// belong to, its title, and its source file when xflow kept it (an EPUB
+/// imported before source files were recorded has none).
+final class MessageDocument {
+  const MessageDocument({this.source, required this.id, required this.title});
 
-  factory MessageBook.fromJson(JsonObject json) => json.strictly(
-    (r) => MessageBook(
-      book: r.parsedOrNull(
-        'book',
-        BookId.parse,
-        const WantedPhrase('a book id'),
+  factory MessageDocument.fromJson(JsonObject json) => json.strictly(
+    (r) => MessageDocument(
+      source: r.parsedOrNull(
+        'source',
+        SourceId.parse,
+        const WantedPhrase('a source id'),
       ),
-      document: r.parsed(
-        'document',
-        DocumentId.parse,
-        const WantedPhrase('a document id'),
-      ),
+      id: r.parsed('id', DocumentId.parse, const WantedPhrase('a document id')),
       title: r.string('title'),
     ),
   );
 
-  final BookId? book;
-  final DocumentId document;
+  final SourceId? source;
+
+  /// The import its block ids belong to.
+  final DocumentId id;
   final String title;
 
   JsonObject toJson() =>
-      .of({'book': ?book?.value, 'document': document.value, 'title': title});
+      .of({'source': ?source?.value, 'id': id.value, 'title': title});
 }
 
 enum _ReaderDeliveryKind { message, close }
@@ -66,7 +64,7 @@ final class MarginMessage extends ReaderDelivery {
     required this.id,
     required this.text,
     required this.passage,
-    required this.book,
+    required this.document,
     required this.section,
   });
 
@@ -84,7 +82,7 @@ final class MarginMessage extends ReaderDelivery {
     required MessageId id,
     required String text,
     required Passage passage,
-    required MessageBook book,
+    required MessageDocument document,
     required MessageSection section,
   }) => text.length > maxTextLength || passage.exact.length > maxPassageLength
       ? null
@@ -93,7 +91,7 @@ final class MarginMessage extends ReaderDelivery {
           id: id,
           text: text,
           passage: passage,
-          book: book,
+          document: document,
           section: section,
         );
 
@@ -122,7 +120,7 @@ final class MarginMessage extends ReaderDelivery {
         ),
         text: r.string('text'),
         passage: r.decoded('passage', Passage.fromJson),
-        book: r.decoded('book', MessageBook.fromJson),
+        document: r.decoded('document', MessageDocument.fromJson),
         section: r.decoded('section', MessageSection.fromJson),
       ) ??
       (throw JsonFieldException.at(
@@ -142,7 +140,7 @@ final class MarginMessage extends ReaderDelivery {
   /// What the reader typed; empty when they sent the passage alone.
   final String text;
   final Passage passage;
-  final MessageBook book;
+  final MessageDocument document;
   final MessageSection section;
 
   @override
@@ -152,7 +150,7 @@ final class MarginMessage extends ReaderDelivery {
     'id': id.value,
     'text': text,
     'passage': passage.toJson(),
-    'book': book.toJson(),
+    'document': document.toJson(),
     'section': section.toJson(),
   });
 }
@@ -233,8 +231,8 @@ final class CloseRequest extends ReaderDelivery {
   @override
   final ConversationId conversation;
 
-  /// The import the conversation's messages are about, as their book names
-  /// it, so the close sits at the same addresses they did.
+  /// The import the conversation's messages are about, as their document
+  /// names it, so the close sits at the same addresses they did.
   final DocumentId document;
 
   /// The trajectory to close, as the post the reader pressed on named it.

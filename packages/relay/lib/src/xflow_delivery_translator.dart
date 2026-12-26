@@ -65,7 +65,7 @@ final class XflowDeliveryTranslator implements TranslatesRelayedEvents {
     final AddressedEvent addressed = switch (projection.delivery) {
       final MarginMessage m => MessageSaid(
         addressInExternalSystem: _conversationAddress(m.conversation),
-        containingAddress: _documentAddress(m.book.document),
+        containingAddress: _documentAddress(m.document.id),
         addressedTo: null,
         postEndpoint: xflowPostEndpoint(m.conversation),
         key: EventKey.parse('message:${m.id.value}')!, // printable
@@ -102,12 +102,12 @@ AddressInExternalSystem _conversationAddress(ConversationId c) =>
 AddressInExternalSystem _documentAddress(DocumentId d) =>
     AddressInExternalSystem.parse('xflow:${d.value}')!;
 
-/// [m] as the text the model reads: the book, the section when this
+/// [m] as the text the model reads: the document's title, the section when this
 /// message gives it, the passage with the words either side, and what the
 /// reader wrote. A conversation's first message carries the section, so it
 /// sits early in the model's history, the same bytes on every later call.
 String renderMessage(MarginMessage m) {
-  final out = StringBuffer()..writeln('Book: ${m.book.title}');
+  final out = StringBuffer()..writeln('Reading: ${m.document.title}');
   if (m.section case SectionGiven(:final heading, :final text)) {
     out
       ..writeln('Section: ${heading?.text ?? '(before any heading)'}')

@@ -42,7 +42,7 @@ final class DocumentPoint {
   String toString() => '$block@$offset';
 }
 
-/// A span of a book's text, held the way xflow anchors a highlight
+/// A span of a document's text, held the way xflow anchors a highlight
 /// (a W3C Web Annotation text-quote selector with positions): where they
 /// start and end, the words themselves, and up to [contextLength] code units
 /// either side, so they can be found again after a re-import.
