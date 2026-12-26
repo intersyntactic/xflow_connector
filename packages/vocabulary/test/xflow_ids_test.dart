@@ -7,26 +7,31 @@ import 'package:test/test.dart';
 // The expected ids were computed with Python's hashlib, apart from this
 // package, by the rules xflow's importers have always named things by.
 void main() {
-  final source = [...latin1.encode('PK'), 3, 4, ...utf8.encode(' an epub')];
+  final sourceBytes = [
+    ...latin1.encode('PK'),
+    3,
+    4,
+    ...utf8.encode(' an epub'),
+  ];
 
   test('a document is named by its importer and its source bytes', () {
     final id = DocumentId.ofImport(
-      source: source,
+      sourceBytes: sourceBytes,
       format: SourceFormat.epub,
       importerVersion: 3,
     );
     expect(id.value, 'doc-8b55f5bb06536642fafa');
     expect(DocumentId.parse(id.value), id);
     final next = DocumentId.ofImport(
-      source: source,
+      sourceBytes: sourceBytes,
       format: SourceFormat.epub,
       importerVersion: 4,
     );
     expect(next, isNot(id));
   });
 
-  test('a book is named by its source bytes alone', () {
-    expect(BookId.ofSource(source).value, 'book-e1c44b11855ab9615037');
+  test('a source file is named by its bytes alone', () {
+    expect(SourceId.ofBytes(sourceBytes).value, 'source-e1c44b11855ab9615037');
   });
 
   test('a block is named by its kind and text, then its occurrence', () {

@@ -51,7 +51,7 @@ final class SectionHeading {
       .of({'block': block.value, 'level': level, 'text': text});
 }
 
-/// The section of a book a message's passage sits in: usually from a
+/// The section of a document a message's passage sits in: usually from a
 /// heading to the next heading of the same or a higher level. A
 /// conversation's first message gives its text, as [SectionGiven]; each
 /// later one names it, as
@@ -87,7 +87,7 @@ sealed class MessageSection {
 }
 
 /// A section given whole: its heading, when it has one, and its text. A
-/// passage before a book's first heading, or one across two top-level
+/// passage before a document's first heading, or one across two top-level
 /// sections, sits in a stretch with no heading of its own.
 final class SectionGiven extends MessageSection {
   SectionGiven._(this.id, this.heading, this.text);

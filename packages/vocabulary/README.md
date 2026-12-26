@@ -13,7 +13,7 @@ iPad depends on it too, so all three read and write the same types.
 - A `MarginMessage` holds the margin thread's `ConversationId`, the
   `MessageId` (the same on every retry), its `text`, the `Passage`
   (xflow's text anchor: start and end `DocumentPoint`s, the words, and up to
-  32 code units either side), the `MessageBook`, and the section the
+  32 code units either side), the `MessageDocument`, and the section the
   passage sits in. The conversation's first message gives the section whole
   (`SectionGiven`); every later one names it by sha256 (`SectionNamed`), so
   its text reaches the model once.
@@ -31,7 +31,7 @@ iPad depends on it too, so all three read and write the same types.
   (`xflowPostEndpoint`). A post is never split: one request, up to
   100,000 code units.
 - xflow's ids, and the only place they are made: `DocumentId.ofImport`,
-  `BookId.ofSource` and `BlockId.forImportedBlock` name what an importer
+  `SourceId.ofBytes` and `BlockId.forImportedBlock` name what an importer
   makes from a source file's bytes, so every device names it alike;
   `ConversationId.fresh` and `MessageId.fresh` are random v4 UUIDs. A
   `Passage` may be any length; a `MarginMessage` carries one of at most

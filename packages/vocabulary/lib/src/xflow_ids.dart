@@ -75,25 +75,27 @@ final class MessageId {
   String toString() => value;
 }
 
-/// A book's source file in xflow, whichever importer reads it: `book-` and
-/// 20 lower-case hex digits. The changes made to a book belong to it, so
-/// they carry over to every document a new importer version makes of it.
-final class BookId {
-  const BookId._(this.value);
+/// An imported source file in xflow (a book, a paper), whichever importer
+/// reads it: `source-` and 20 lower-case hex digits. The changes made to it
+/// belong to it, so they carry over to every document a new importer
+/// version makes of it.
+final class SourceId {
+  const SourceId._(this.value);
 
-  /// The id of the book whose source file holds [source]'s bytes.
-  factory BookId.ofSource(List<int> source) =>
-      BookId._('book-${_sha256Hex(source, 20)}');
+  /// The id of the source file that holds [bytes].
+  factory SourceId.ofBytes(List<int> bytes) =>
+      SourceId._('source-${_sha256Hex(bytes, 20)}');
 
-  /// [s] as a book id; null unless it is one.
-  static BookId? parse(String s) => _pattern.hasMatch(s) ? BookId._(s) : null;
+  /// [s] as a source id; null unless it is one.
+  static SourceId? parse(String s) =>
+      _pattern.hasMatch(s) ? SourceId._(s) : null;
 
-  static final _pattern = RegExp(r'^book-[0-9a-f]{20}$');
+  static final _pattern = RegExp(r'^source-[0-9a-f]{20}$');
 
   final String value;
 
   @override
-  bool operator ==(Object other) => other is BookId && other.value == value;
+  bool operator ==(Object other) => other is SourceId && other.value == value;
 
   @override
   int get hashCode => value.hashCode;
@@ -105,24 +107,24 @@ final class BookId {
 /// The kinds of source xflow's importers read.
 enum SourceFormat { epub, pdf }
 
-/// One import of a book in xflow, which its block ids belong to: `doc-` and
+/// One import of a source file in xflow, which its block ids belong to: `doc-` and
 /// 20 lower-case hex digits.
 final class DocumentId {
   const DocumentId._(this.value);
 
   /// The id of the document the [importerVersion] of the [format] importer
-  /// makes from [source]'s bytes.
+  /// makes from [sourceBytes].
   ///
   /// It depends on nothing else, never the device, the time or where the
   /// file came from, so every device importing one file with one importer
   /// names the document alike; a new importer version, whose output may
   /// differ, names a new document.
   factory DocumentId.ofImport({
-    required List<int> source,
+    required List<int> sourceBytes,
     required SourceFormat format,
     required int importerVersion,
   }) => DocumentId._(
-    'doc-${_sha256Hex([...utf8.encode('${format.name}/$importerVersion\u0000'), ...source], 20)}',
+    'doc-${_sha256Hex([...utf8.encode('${format.name}/$importerVersion\u0000'), ...sourceBytes], 20)}',
   );
 
   /// [s] as a document id; null unless it is one.

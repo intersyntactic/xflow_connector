@@ -57,7 +57,7 @@ Map<String, Object?> _message({required bool first}) => {
     'prefix': 'It was a ',
     'suffix': ' day.',
   },
-  'book': {'document': 'doc-0123456789abcdef0123', 'title': 'Nineteen'},
+  'document': {'id': 'doc-0123456789abcdef0123', 'title': 'Nineteen'},
   'section': first
       ? {
           'sha256': SectionId.of(_sectionText).hex,
@@ -230,6 +230,7 @@ void main() {
     test('gives the section on the first message and not after', () {
       final first = translate(_message(first: true)).node.text.text;
       final later = translate(_message(first: false)).node.text.text;
+      expect(first, startsWith('Reading: Nineteen\n'));
       expect(first, contains('<section>\n$_sectionText\n</section>'));
       expect(first, contains('The reader wrote: Why cold?'));
       expect(later, isNot(contains('<section>')));
